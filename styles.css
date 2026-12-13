@@ -8,7 +8,7 @@
   --r:3px;--pad:clamp(20px,4.5vw,72px);--gap:clamp(88px,11vw,176px);--slant:-27.500deg
 }
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-padding-top:88px}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:88px;overscroll-behavior-y:none}
 body{margin:0;background:var(--mist);color:var(--ink);font:400 1.0625rem/1.6 "Mona Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3,p,ul,ol,dl,dd,figure,blockquote,fieldset{margin:0;padding:0}
 ul,ol{list-style:none}fieldset{border:0;min-width:0}
@@ -75,7 +75,7 @@ h2{font-size:clamp(2.25rem,4.600vw,4.250rem)}
   .hero__role{margin-top:20px;font-size:clamp(1.150rem,3vw,1.600rem)}
   .hero__man{order:2;position:relative;right:auto;height:auto;width:min(100%,600px);margin:34px auto 0}
   .hero__img{height:auto}
-  .hero__art{inset:auto 0 0;height:calc(min(100vw,600px)*1.133 + 8px);overflow:clip}
+  .hero__art{inset:auto 0 0;height:calc(min(100vw,600px)*1.133 + 8px);overflow:visible clip}
 }
 
 /* Shared */
@@ -97,8 +97,8 @@ section{position:relative}
 .years{display:grid;grid-template-columns:4fr 17fr;margin-top:clamp(72px,9vw,140px);row-gap:28px}
 .years__n{align-self:start}
 .years__n .num{font-size:clamp(3.250rem,6.300vw,6.250rem)}
-.years__n p+p{margin-top:16px;line-height:1.35;color:var(--slate);max-width:15em}
-.years__n--a .num{color:var(--ink)}.years__n--b{padding-left:2px}
+.years__n p+p{margin-top:16px;line-height:1.35;color:var(--slate);max-width:12em}
+.years__n--a{padding-right:clamp(20px,2.4vw,40px)}.years__n--a .num{color:var(--ink)}.years__n--b{padding-left:2px}
 .years__n--b .num{color:var(--cobalt)}
 .years__bars{grid-column:1/-1;display:grid;grid-template-columns:repeat(21,1fr);height:clamp(110px,13vw,190px);margin-inline:clamp(26px,3.600vw,52px)}
 .years__bars i{width:58%;background:var(--ink);transform:skewX(var(--slant))}
@@ -203,7 +203,8 @@ html{overflow-x:clip}
   .ms__t{padding-top:0}
   .staged .miles__in{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1fr);gap:clamp(40px,6vw,104px)}
   .staged .stage{display:block;position:sticky;top:104px;height:calc(100svh - 136px);max-height:640px;background:var(--pale);border-radius:var(--r);overflow:hidden}
-  .staged .stage::before{content:"";position:absolute;inset:0;background:linear-gradient(117.500deg,transparent 0 62%,#fff8 62% 66%,transparent 66% 69%,#2350e022 69% 88%,transparent 88%)}
+  /* One set of stripes repeats every 720px sideways (639px across the slant), so it can flow without a seam. */
+  .staged .stage::before{content:"";position:absolute;inset:0 0 0 -720px;background:repeating-linear-gradient(117.500deg,#fff8 0 36px,transparent 36px 63px,#2350e022 63px 236px,transparent 236px 638.650px)}
   .staged .stage svg{position:absolute;inset:0;margin:auto;width:min(72%,440px);height:auto;opacity:0;visibility:hidden}
   .staged .stage svg.on{opacity:1;visibility:visible}
   .staged .ms{display:block;min-height:min(46svh,380px);align-content:center}.staged .ms:last-child{min-height:min(70svh,560px)}.staged .ms__art{display:none}
@@ -263,6 +264,12 @@ html{overflow-x:clip}
   .band{animation:run 1.100s var(--out) both}
   .b1{animation-delay:.05s}.b2{animation-delay:.12s}.b3{animation-delay:.24s}.b4{animation-delay:.2s}.b5,.b6{animation-delay:.5s}
   @keyframes run{from{transform:translate(-560px,1077px)}}
+  /* The stripes sway slowly behind and in front of him, in opposite directions. */
+  .hero .bands,.phil__bands{animation:sway 9s ease-in-out -4.5s infinite alternate;will-change:transform}
+  .hero__art--front .bands{--sway:-14px;animation-duration:11s;animation-delay:-5.5s}
+  .staged .stage::before{animation:flow 48s linear -14s infinite;will-change:transform}
+  @keyframes flow{to{transform:translateX(720px)}}
+  @keyframes sway{from{transform:translateX(calc(var(--sway,22px)*-1))}to{transform:translateX(var(--sway,22px))}}
   .hero__img{animation:rise .9s .1s var(--out) both}
   @keyframes rise{from{transform:translateY(5%)}}
   .hero h1 span{animation:head .8s var(--out) both}
@@ -271,11 +278,25 @@ html{overflow-x:clip}
   .hero__role,.hero__sub,.hero__cta{animation:up .7s var(--out) both}
   .hero__role{animation-delay:.16s}.hero__sub{animation-delay:.22s}.hero__cta{animation-delay:.28s}
   @keyframes up{from{transform:translateY(16px);opacity:0}}
-  @supports (animation-timeline:scroll()){
-    .scr{animation:drift linear both;animation-timeline:scroll(root);animation-range:0 100vh}
-    .s1{--d:60px}.s2{--d:110px}.s3{--d:210px}.s4{--d:-120px}
-    @keyframes drift{to{transform:translate(calc(var(--d)*.52),calc(var(--d)*-1))}}
+  /* Leaving the hero: he exits to the right, the stripes and the text to the left.
+     Wide screens also hold the hero still, so the exit reads as sideways. main.js drives --p where scroll timelines are missing. */
+  .hero{--hold:0px;view-timeline:--hero block;view-timeline-inset:0px}
+  .hero__man{--exit:calc(100% + max(3vw,50vw - 740px) + 20px)}
+  .hero__art{--exit:calc(-100vw - max(30vw,45svh))}
+  .hero__copy{--exit:-100vw}
+  .hero__man,.hero__art,.hero__copy{animation:exit 1s cubic-bezier(.45,.05,.75,.6) calc(var(--p,0)*-1s) both paused}
+  /* The stripe in front of him leaves down its own diagonal, so it never crosses his face. */
+  .hero__art--front{--exit:0px}
+  @keyframes exit-front{to{transform:translate(-702px,1350px)}}
+  .hero__art--front g{animation:exit-front 1s cubic-bezier(.45,.05,.75,.6) calc(var(--p,0)*-1s) both paused}
+  @keyframes exit{to{transform:translateX(var(--exit))}}
+  @keyframes hold{to{translate:0 var(--hold)}}
+  @supports (animation-timeline:view()){
+    .hero__man,.hero__art,.hero__copy{animation:exit cubic-bezier(.45,.05,.75,.6) both,hold linear both;animation-timeline:--hero;animation-range:exit 0% exit 70%,exit 0% exit 100%}
+    .hero__art--front g{animation:exit-front cubic-bezier(.45,.05,.75,.6) both;animation-timeline:--hero;animation-range:exit 0% exit 70%}
   }
+  @media (min-width:900px){.hero{--hold:min(100svh,max(640px,min(100svh,1000px)))}}
+  @media (max-width:899px){.hero__man{--exit:calc(50vw + 50%)}}
 
   /* Below the fold. main.js adds .anim to <html>; if it never runs, nothing is hidden. */
   .anim .rv{opacity:0;transform:translateY(22px);transition:opacity .7s var(--out),transform .8s var(--out);transition-delay:calc(var(--d,0)*60ms)}

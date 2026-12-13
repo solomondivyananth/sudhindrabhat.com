@@ -118,6 +118,18 @@
     li.addEventListener('pointerleave', () => strands.forEach((p) => p.removeAttribute('style')));
   });
 
+  /* ---------- Hero exit, only for browsers without CSS scroll timelines ---------- */
+  if (!CSS.supports('animation-timeline: view()')) {
+    const hero = $('.hero');
+    const exit = () => {
+      const h = hero.offsetHeight, start = Math.max(0, h - innerHeight);
+      hero.style.setProperty('--p', Math.min(1, Math.max(0, (scrollY - start) / (Math.min(h, innerHeight) * 0.7))).toFixed(4));
+    };
+    addEventListener('scroll', exit, { passive: true });
+    addEventListener('resize', exit);
+    exit();
+  }
+
   /* ---------- Portrait depth: a few pixels, mouse only, stops when settled ---------- */
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
     $$('[data-depth]').forEach((el) => {
